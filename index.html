@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projects Directory</title>
+<meta name="description" content="A directory of my projects: TimeSkipChess, Chess Atlas, InkLab and PocketEmuPlayer, plus my Discord.">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0f1014">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Hi, I made this directory for my projects">
+<meta property="og:description" content="TimeSkipChess, Chess Atlas, InkLab, PocketEmuPlayer, Porch Panic!, The Last Sol and the Casual Directory Discord, in one place.">
+<meta property="og:image" content="icons/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0f1014; --panel:#16171d; --panel-2:#1b1d24; --line:#272932; --line-2:#363945;
+    --text:#ecebe6; --dim:#8f8e88; --gold:#c9a45c; --gold-dim:rgba(201,164,92,.14);
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; }
+  body {
+    min-height:100vh; display:flex; flex-direction:column;
+    background:
+      radial-gradient(1200px 500px at 50% -10%, rgba(201,164,92,.07), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font:15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono { font-family:ui-monospace, "SF Mono", Consolas, monospace; }
+
+  #mathbg { position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+  header.top, main, footer { position:relative; z-index:1; }
+  header.top {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:20px clamp(20px,5vw,56px); border-bottom:1px solid var(--line);
+    font-size:13px; color:var(--dim);
+  }
+  header.top .mark { color:var(--text); font-weight:600; letter-spacing:.02em; }
+  header.top .mark::before { content:""; display:inline-block; width:8px; height:8px; margin-right:10px;
+    background:var(--gold); border-radius:2px; vertical-align:1px; }
+
+  main { flex:1; display:flex; align-items:center; }
+  .banner {
+    width:100%; border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(255,255,255,.015), transparent);
+    padding:56px clamp(20px,5vw,56px);
+    display:grid; grid-template-columns:1fr minmax(280px,auto) 1fr; gap:48px; align-items:center;
+  }
+  .col { display:flex; flex-direction:column; gap:14px; }
+  .col.left { align-items:flex-end; }
+  .col.right { align-items:flex-start; }
+
+  .intro { text-align:center; position:relative; padding:30px 26px 28px; border-radius:18px;
+    background:rgba(15,16,20,.94); box-shadow:0 0 40px 22px rgba(15,16,20,.94); }
+  .eyebrow { font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--gold); margin-bottom:18px; }
+  h1 { margin:0; font-weight:600; letter-spacing:-.02em; font-size:clamp(30px,4.2vw,54px); line-height:1.1; }
+  h1 em { font-style:normal; color:var(--gold); }
+  .sub { margin:18px auto 0; max-width:34ch; color:var(--dim); font-size:15px; }
+
+  .card {
+    position:relative; display:grid; grid-template-columns:44px 1fr; gap:4px 14px; align-items:start;
+    width:min(300px,100%); padding:16px 18px; border:1px solid var(--line); border-radius:10px;
+    background:var(--panel); color:var(--text); text-decoration:none;
+    transition:border-color .15s, transform .15s, background .15s;
+  }
+  a.card:hover, a.card:focus-visible { border-color:var(--gold); background:var(--panel-2); transform:translateY(-2px); outline:none; }
+  .ico {
+    grid-row:span 3; width:44px; height:44px; border-radius:10px; object-fit:cover;
+    background:#0b0c10; border:1px solid var(--line-2);
+  }
+  .name { font-weight:600; font-size:15px; display:flex; justify-content:space-between; gap:8px; }
+  .name .arrow { color:var(--dim); transition:color .15s, transform .15s; }
+  a.card:hover .arrow { color:var(--gold); transform:translate(2px,-2px); }
+  .desc { color:var(--dim); font-size:13px; line-height:1.45; }
+  .url { color:#6c6b66; font-size:11px; margin-top:4px; }
+
+  /* Fetch me: a slim bar on top, the rest is output; click the module to make it taller or shorter */
+  .fetch { position:relative; width:min(300px,100%); padding:9px 10px 10px; border:1px solid var(--line); border-radius:10px;
+           background:var(--panel); cursor:pointer; transition:border-color .15s; }
+  .fetch:hover { border-color:var(--line-2); }
+  .fetch-head { display:flex; justify-content:space-between; align-items:center; font-weight:600; font-size:13px; margin:0 2px 7px; }
+  .fetch-size { color:var(--dim); font-size:12px; transition:color .15s, transform .25s; }
+  .fetch:hover .fetch-size { color:var(--gold); }
+  .fetch.tall .fetch-size { transform:rotate(180deg); }
+  .combo { position:relative; display:flex; cursor:auto; }
+  .combo input { flex:1; min-width:0; font:inherit; font-size:12.5px; color:var(--text); background:#0b0c10; border:1px solid var(--line-2);
+                 border-right:0; border-radius:7px 0 0 7px; padding:6px 9px; outline:none; }
+  .combo input:focus { border-color:rgba(201,164,92,.55); }
+  .combo-btn { font:inherit; font-size:12px; color:var(--dim); background:#0b0c10; border:1px solid var(--line-2); border-radius:0 7px 7px 0;
+               padding:0 9px; cursor:pointer; }
+  .combo-btn:hover { color:var(--gold); }
+  .combo ul { position:absolute; z-index:5; top:calc(100% + 4px); left:0; right:0; max-height:230px; overflow:auto; margin:0; padding:4px;
+              list-style:none; background:var(--panel-2); border:1px solid var(--line-2); border-radius:8px; box-shadow:0 12px 30px rgba(0,0,0,.45); }
+  .combo li { padding:6px 8px; border-radius:5px; font-size:12.5px; cursor:pointer; display:flex; gap:8px; }
+  .combo li .k { color:var(--gold); font-size:10px; letter-spacing:.08em; text-transform:uppercase; min-width:58px; padding-top:2px; }
+  .combo li[aria-selected="true"], .combo li:hover { background:rgba(201,164,92,.12); }
+  .fetch-out { margin-top:8px; padding:9px 10px; border-radius:7px; background:#0b0c10; border:1px solid var(--line);
+               font-size:12.5px; line-height:1.5; color:var(--text); max-height:118px; overflow:auto; cursor:auto;
+               transition:max-height .3s ease; }
+  .fetch.tall .fetch-out { max-height:70vh; }
+  .combo li.grp { cursor:default; padding:8px 8px 3px; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); background:none !important; }
+  .fetch-out .big { font-size:17px; color:var(--text); line-height:1.35; word-break:break-word; }
+  .fetch-out .mono-sel { font-family:ui-monospace, Consolas, monospace; font-size:14px; user-select:all; }
+  .fetch-out table.kv { width:100%; border-collapse:collapse; font-size:12px; margin-top:4px; }
+  .fetch-out .kv th { text-align:left; font-weight:500; color:var(--dim); padding:3px 8px 3px 0; vertical-align:top; white-space:nowrap; }
+  .fetch-out .kv td { padding:3px 0; word-break:break-word; }
+  .fetch-out .kv tr + tr { border-top:1px solid var(--line); }
+  .fetch-out .swatch { height:46px; border-radius:6px; border:1px solid var(--line-2); margin:4px 0 6px; }
+  .fetch-out .el { display:flex; gap:10px; align-items:center; margin-bottom:6px; }
+  .fetch-out .el-tile { width:58px; height:62px; border:1px solid rgba(201,164,92,.5); border-radius:6px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:3px 0; font-size:9.5px; color:var(--dim); flex:none; }
+  .fetch-out .el-tile b { font-size:22px; color:var(--gold); font-weight:600; line-height:1; }
+  .fetch-out .wiki-img { float:right; max-width:84px; max-height:96px; border-radius:6px; margin:0 0 6px 8px; }
+  .fetch-out .pos { font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--gold); margin-top:6px; }
+  .fetch-out .hint, .fetch-out .muted { color:var(--dim); }
+  .fetch-out h3 { margin:0 0 4px; font-size:13px; color:var(--gold); font-weight:600; }
+  .fetch-out blockquote { margin:0 0 8px; }
+  .fetch-out .who { color:var(--dim); font-size:12px; }
+  .fetch-out ol { margin:4px 0 0; padding-left:18px; }
+  .fetch-out a { color:var(--gold); }
+  .fetch-out .moves { font-family:ui-monospace, Consolas, monospace; font-size:11.5px; color:var(--dim); }
+  .devnote { display:inline-flex; gap:10px; align-items:center; margin:22px auto 0; padding:8px 14px;
+             border:1px solid rgba(201,164,92,.3); border-radius:999px; background:var(--gold-dim);
+             font-size:13px; color:var(--text); }
+  .devnote .mono { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); }
+  .upd { color:var(--gold); opacity:.85; }
+  .upd:not(:empty)::before { content:" · "; color:#6c6b66; }
+  .top-right { display:flex; align-items:center; gap:14px; }
+  .music { font:inherit; font-size:12px; color:var(--dim); background:transparent; border:1px solid var(--line-2);
+           border-radius:999px; padding:4px 10px; cursor:pointer; }
+  .music { white-space:nowrap; }
+  @media (max-width:560px) { .top-right > span.mono { display:none; } }
+  .music:hover, .music[aria-pressed="true"] { color:var(--gold); border-color:rgba(201,164,92,.5); }
+  footer {
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
+    padding:20px clamp(20px,5vw,56px); border-top:1px solid var(--line); font-size:12px; color:#6c6b66;
+  }
+
+  @media (max-width:860px) {
+    .banner { grid-template-columns:1fr; gap:32px; padding:40px 20px; }
+    .intro { order:-1; }
+    .col.left, .col.right { align-items:stretch; }
+    .card, .fetch { width:100%; }
+  }
+</style>
+</head>
+<body>
+  <canvas id="mathbg" aria-hidden="true"></canvas>
+  <header class="top">
+    <span class="mark">Projects</span>
+    <span class="top-right"><span class="mono">4 sites · 2 games · 1 community</span><button id="musicBtn" class="music mono" type="button" aria-pressed="false">♪ Music: off</button></span>
+  </header>
+
+  <main>
+    <section class="banner">
+      <nav class="col left" aria-label="Projects, left">
+        <a class="card" href="https://timeskipchess.github.io" target="_blank" rel="noopener">
+          <img class="ico" src="icons/timeskipchess.png" alt="">
+          <span class="name">TimeSkipChess <span class="arrow">↗</span></span>
+          <span class="desc">Play chess with Future Sight: see where every move leads.</span>
+          <span class="url mono">timeskipchess.github.io<span class="upd" data-repo="timeskipchess/timeskipchess.github.io"></span></span>
+        </a>
+        <a class="card" href="https://the-chess-atlas.github.io" target="_blank" rel="noopener">
+          <img class="ico" src="icons/chessatlas.svg" alt="">
+          <span class="name">Chess Atlas <span class="arrow">↗</span></span>
+          <span class="desc">Every named opening (3,865 lines) as one tree you can zoom and search.</span>
+          <span class="url mono">the-chess-atlas.github.io<span class="upd" data-repo="the-chess-atlas/the-chess-atlas.github.io"></span></span>
+        </a>
+        <a class="card" href="https://discord.gg/rX88vgpqNv" target="_blank" rel="noopener">
+          <img class="ico" src="icons/discord.png" alt="">
+          <span class="name">Casual Directory <span class="arrow">↗</span></span>
+          <span class="desc">Our Discord server: updates, chat and feedback on the projects.</span>
+          <span class="url mono">discord.gg/rX88vgpqNv</span>
+        </a>
+        <section class="fetch" id="fetch" aria-label="Fetch me">
+          <div class="fetch-head"><span>Fetch me:</span><span class="fetch-size mono" title="Click the module to resize">⤢</span></div>
+          <div class="combo">
+            <input id="fetchIn" type="text" placeholder="a quote, an equation, a chess game…" autocomplete="off" spellcheck="false"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="fetchList">
+            <button class="combo-btn" id="fetchBtn" type="button" aria-label="Show everything">▾</button>
+            <ul id="fetchList" role="listbox" hidden></ul>
+          </div>
+          <div class="fetch-out" id="fetchOut" aria-live="polite"><span class="hint">Type anything — maths, conversions, numbers, elements, planets, colours, dates, dice, words — or press ▾ to browse.</span></div>
+        </section>
+      </nav>
+
+      <div class="intro">
+        <div class="eyebrow mono">Directory</div>
+        <h1>Hi, I made<br>this directory<br>for my <em>projects</em></h1>
+        <p class="sub">Everything I've built and put online, in one place.</p>
+        <p class="devnote"><span class="mono">Dev note</span> Refresh often, I work often, sites get better hourly!</p>
+      </div>
+
+      <nav class="col right" aria-label="Projects, right">
+        <a class="card" href="https://inklabboard.github.io" target="_blank" rel="noopener">
+          <img class="ico" src="icons/inklab.svg" alt="">
+          <span class="name">InkLab <span class="arrow">↗</span></span>
+          <span class="desc">Classroom smart board: handwritten equations become live graphs.</span>
+          <span class="url mono">inklabboard.github.io<span class="upd" data-repo="inklabboard/inklabboard.github.io"></span></span>
+        </a>
+        <a class="card" href="https://pocketemuplayer.github.io" target="_blank" rel="noopener">
+          <img class="ico" src="icons/pocketemuplayer.png" alt="">
+          <span class="name">PocketEmuPlayer <span class="arrow">↗</span></span>
+          <span class="desc">Pocket emulator player with a library for your saves.</span>
+          <span class="url mono">pocketemuplayer.github.io<span class="upd" data-repo="pocketemuplayer/pocketemuplayer.github.io"></span></span>
+        </a>
+        <a class="card" href="https://www.roblox.com/games/73449831341093" target="_blank" rel="noopener">
+          <img class="ico" src="icons/porchpanic.png" alt="">
+          <span class="name">Porch Panic! <span class="arrow">↗</span></span>
+          <span class="desc">New Roblox game for young family and friends. Fling the zombies!</span>
+          <span class="url mono">roblox.com/games/73449831341093</span>
+        </a>
+        <a class="card" href="https://www.roblox.com/games/72665723162052" target="_blank" rel="noopener">
+          <img class="ico" src="icons/lastsol.png" alt="">
+          <span class="name">The Last Sol <span class="arrow">↗</span></span>
+          <span class="desc">Play as Dawn, a little fox carrying the last light of Sol. Made with MovingArmor.</span>
+          <span class="url mono">roblox.com/games/72665723162052</span>
+        </a>
+      </nav>
+    </section>
+  </main>
+
+  <footer>
+    <span>© 2026</span>
+    <span class="mono">All projects open in a new tab</span>
+  </footer>
+  <script>
+  /* "updated 2h ago" on each site card, from GitHub (cached for 10 minutes) */
+  (() => {
+    const ago = t => { const s = (Date.now() - t) / 1000;
+      if (s < 3600) return `updated ${Math.max(1, Math.round(s / 60))}m ago`;
+      if (s < 86400) return `updated ${Math.round(s / 3600)}h ago`;
+      return `updated ${Math.round(s / 86400)}d ago`; };
+    document.querySelectorAll('.upd[data-repo]').forEach(async el => {
+      const key = 'upd:' + el.dataset.repo;
+      try {
+        let c = JSON.parse(localStorage.getItem(key) || 'null');
+        if (!c || Date.now() - c.at > 600000) {
+          const r = await fetch('https://api.github.com/repos/' + el.dataset.repo);
+          if (!r.ok) throw 0;
+          c = { at: Date.now(), pushed: Date.parse((await r.json()).pushed_at) };
+          localStorage.setItem(key, JSON.stringify(c));
+        }
+        if (c.pushed) el.textContent = ago(c.pushed);
+      } catch (e) { /* offline or rate-limited: just leave it blank */ }
+    });
+  })();
+  </script>
+  <script src="music.js?v=1"></script>
+  <script src="quotes.js?v=1"></script>
+  <script src="math-bg.js?v=48"></script>
+  <script src="fetch-data.js?v=1"></script>
+  <script src="fetch.js?v=4"></script>
+</body>
+</html>
