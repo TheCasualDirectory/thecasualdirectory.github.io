@@ -2469,7 +2469,12 @@
     dust = dust.filter(d => d.life > 0 && d.y < H + 10);
   }
 
+  // chalk doesn't need 120+ fps: cap the redraw (lower on phones) to save battery
+  const MIN_MS = window.innerWidth < 600 ? 1000 / 40 - 2 : 1000 / 60 - 2;
+  let lastDraw = 0;
   function frame(now) {
+    if (!REDUCED && now - lastDraw < MIN_MS) { requestAnimationFrame(frame); return; }
+    lastDraw = now;
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
     if (!REDUCED) for (const it of items) move(it, dt, now);
     if (!REDUCED) bump(now);
