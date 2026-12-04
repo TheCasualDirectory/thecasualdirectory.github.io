@@ -13,7 +13,9 @@
     return (+x.toPrecision(d)).toLocaleString('en-US', { maximumFractionDigits: 10 });
   };
   const rows = pairs => '<table class="kv">' + pairs.filter(p => p[1] !== '' && p[1] != null).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('') + '</table>';
-  const show = html => { out.innerHTML = html; out.scrollTop = 0; };
+  let reqId = 0; // every new answer bumps this, so a slow lookup can't overwrite a newer one
+  const paint = html => { out.innerHTML = html; out.scrollTop = 0; };
+  const show = html => { reqId++; paint(html); };
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const rand = n => { const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0] % n; };
 
@@ -23,9 +25,10 @@
     sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh, fact: n => { n = Math.round(n); if (n < 0 || n > 170) return NaN; let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; } };
   const CONSTS = { pi: Math.PI, 'π': Math.PI, e: Math.E, phi: (1 + Math.sqrt(5)) / 2, 'φ': (1 + Math.sqrt(5)) / 2, tau: 2 * Math.PI, 'τ': 2 * Math.PI };
   function calc(src) {
-    const toks = src.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/√/g, 'sqrt').replace(/\*\*/g, '^')
-      .match(/\d*\.?\d+(?:e[+-]?\d+)?|[a-zπφτ]+\d?|[-+*/^%()!,]/gi);
-    if (!toks || toks.join('') !== src.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/√/g, 'sqrt').replace(/\*\*/g, '^').replace(/\s+/g, '')) return null;
+    const norm = src.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/√/g, 'sqrt').replace(/\*\*/g, '^')
+      .replace(/mod/gi, '%').replace(/deg(?:rees?)?/gi, '°').replace(/\s+/g, '');
+    const toks = norm.match(/\d*\.?\d+(?:e[+-]?\d+)?|log2|[a-zπφτ]+|[-+*/^%()!,°]/gi);
+    if (!toks || toks.join('') !== norm) return null;
     let i = 0;
     const peek = () => toks[i], take = () => toks[i++];
     function expr() { let v = term(); while (peek() === '+' || peek() === '-') v = take() === '+' ? v + term() : v - term(); return v; }
@@ -33,14 +36,14 @@
       let v = unary();
       for (;;) {
         const t = peek();
-        if (t === '*' || t === '/' || t === '%') { take(); const r = unary(); v = t === '*' ? v * r : t === '/' ? v / r : v % r; }
+        if (t === '*' || t === '/' || t === '%') { take(); const r = unary(); v = t === '*' ? v * r : t === '/' ? v / r : ((v % r) + r) % r; }
         else if (t === '(' || (t && /^[a-zπφτ\d.]/i.test(t))) v *= unary(); // implicit multiply: 2pi, 3(4)
         else return v;
       }
     }
     function unary() { if (peek() === '-') { take(); return -unary(); } if (peek() === '+') { take(); return unary(); } return pow(); }
     function pow() { const b = post(); if (peek() === '^') { take(); return b ** unary(); } return b; }
-    function post() { let v = atom(); while (peek() === '!') { take(); v = FUNCS.fact(v); } return v; }
+    function post() { let v = atom(); for (;;) { if (peek() === '!') { take(); v = FUNCS.fact(v); } else if (peek() === '°') { take(); v *= Math.PI / 180; } else return v; } }
     function atom() {
       const t = take();
       if (t === undefined) throw 0;
@@ -89,9 +92,9 @@
   const toK = { c: v => v + 273.15, f: v => (v - 32) * 5 / 9 + 273.15, k: v => v }, fromK = { c: v => v - 273.15, f: v => (v - 273.15) * 9 / 5 + 32, k: v => v };
   const TNAME = { c: '°C', f: '°F', k: 'K' };
   function convert(q) {
-    const m = q.match(/^(-?[\d.,]+(?:e-?\d+)?)\s*([^\d].*?)\s+(?:to|in|into|as|->|→|=)\s+(.+)$/i);
+    const m = q.match(/^(-?[\d.,]+(?:e-?\d+)?)?\s*([^\d\s].*?)\s+(?:to|in|into|as|->|→|=)\s+(.+)$/i);
     if (!m) return null;
-    const v = parseFloat(m[1].replace(/,/g, '')), a = m[2].trim().toLowerCase(), b = m[3].trim().toLowerCase();
+    const v = m[1] ? parseFloat(m[1].replace(/,/g, '')) : 1, a = m[2].trim().toLowerCase(), b = m[3].trim().toLowerCase();
     if (isNaN(v)) return null;
     if (TEMPS[a] && TEMPS[b]) { const r = fromK[TEMPS[b]](toK[TEMPS[a]](v)); return { text: `${fmt(v)} ${TNAME[TEMPS[a]]} = ${fmt(r, 8)} ${TNAME[TEMPS[b]]}`, dim: 'temperature', a: TNAME[TEMPS[a]], b: TNAME[TEMPS[b]], v, r }; }
     if (U[a] && U[b] && U[a].dim === U[b].dim) { const r = v * U[a].f / U[b].f; return { text: `${fmt(v)} ${m[2].trim()} = ${fmt(r, 8)} ${m[3].trim()}`, dim: U[a].dim, a: m[2].trim(), b: m[3].trim(), v, r }; }
@@ -213,9 +216,8 @@
   function sequence(name, arr, note) { show(`<h3>${esc(name)}</h3><div class="moves">${esc(arr.join(', '))}, …</div>${note ? `<p class="muted" style="margin:6px 0 0">${esc(note)}</p>` : ''}`); }
 
   // ---------- online: Wikipedia and a dictionary (free, no key) ----------
-  let reqId = 0;
   async function wiki(q) {
-    const id = ++reqId; show(`<span class="muted">Fetching “${esc(q)}” from Wikipedia…</span>`);
+    show(`<span class="muted">Fetching “${esc(q)}” from Wikipedia…</span>`); const id = reqId;
     try {
       let r = await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(q.replace(/ /g, '_')) + '?redirect=true');
       if (!r.ok) {
@@ -226,12 +228,12 @@
       const j = await r.json(); if (id !== reqId) return;
       if (!j.extract) throw new Error('none');
       const img = j.thumbnail && j.thumbnail.source ? `<img class="wiki-img" src="${esc(j.thumbnail.source)}" alt="">` : '';
-      show(`${img}<h3>${esc(j.title)}</h3>${j.description ? `<div class="muted" style="margin:-2px 0 6px">${esc(j.description)}</div>` : ''}<p style="margin:0 0 6px">${esc(j.extract)}</p>` +
+      paint(`${img}<h3>${esc(j.title)}</h3>${j.description ? `<div class="muted" style="margin:-2px 0 6px">${esc(j.description)}</div>` : ''}<p style="margin:0 0 6px">${esc(j.extract)}</p>` +
         `<a href="${esc(j.content_urls && j.content_urls.desktop ? j.content_urls.desktop.page : 'https://en.wikipedia.org/wiki/' + encodeURIComponent(j.title))}" target="_blank" rel="noopener">Read on Wikipedia ↗</a>`);
-    } catch { if (id === reqId) show(`<span class="muted">Wikipedia has nothing for “${esc(q)}” (or you're offline).</span>`); }
+    } catch { if (id === reqId) paint(`<span class="muted">Wikipedia has nothing for “${esc(q)}” (or you're offline).</span>`); }
   }
   async function define(w) {
-    const id = ++reqId; show(`<span class="muted">Looking up “${esc(w)}”…</span>`);
+    show(`<span class="muted">Looking up “${esc(w)}”…</span>`); const id = reqId;
     try {
       const r = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(w.toLowerCase())); if (!r.ok) throw 0;
       const j = await r.json(); if (id !== reqId) return;
@@ -241,8 +243,8 @@
         html += `<div class="pos">${esc(m.partOfSpeech)}</div><ol>` + m.definitions.slice(0, 3).map(d => `<li>${esc(d.definition)}${d.example ? `<br><span class="muted">“${esc(d.example)}”</span>` : ''}</li>`).join('') + '</ol>';
         if (m.synonyms && m.synonyms.length) html += `<p class="muted" style="margin:2px 0 6px">similar: ${esc(m.synonyms.slice(0, 6).join(', '))}</p>`;
       }
-      show(html);
-    } catch { if (id === reqId) show(`<span class="muted">No dictionary entry for “${esc(w)}”. Try Wikipedia instead.</span>`); }
+      paint(html);
+    } catch { if (id === reqId) paint(`<span class="muted">No dictionary entry for “${esc(w)}”. Try Wikipedia instead.</span>`); }
   }
 
   // ---------- quotes, board ----------
@@ -314,13 +316,14 @@
     if ((m = lo.match(/^(\d*)d(\d+)\s*([+-]\s*\d+)?$/))) { const n = Math.min(100, +m[1] || 1), sd = +m[2], p = m[3] ? +m[3].replace(/\s/g, '') : 0; if (sd >= 2) s.push({ kind: 'Dice', label: `Roll ${n}d${sd}${m[3] ? m[3].replace(/\s/g, '') : ''}`, run: () => showDice(n, sd, p) }); }
     if ((m = lo.match(/^random\s+(-?\d+)\s*(?:to|-|–|\.\.)\s*(-?\d+)$/))) { const a = Math.min(+m[1], +m[2]), b = Math.max(+m[1], +m[2]); s.push({ kind: 'Random', label: `A number from ${a} to ${b}`, run: () => show(`<h3>Random ${a}–${b}</h3><div class="big">${a + rand(b - a + 1)}</div>`) }); }
     if ((m = q.match(/^morse\s+(.+)$/i)) || /^[.\-]+(\s+[.\-/]+)+$/.test(q)) { const r = morse(m ? m[1] : q); s.push({ kind: 'Morse', label: r.dir, run: () => show(`<h3>${esc(r.dir)}</h3><div class="big mono-sel">${esc(r.out)}</div>`) }); }
-    if ((m = q.match(/^(?:binary|bin)\s+(.+)$/i))) { const t = m[1]; s.push({ kind: 'Binary', label: `“${t}” in binary`, run: () => show(`<h3>“${esc(t)}” in binary</h3><div class="moves">${esc([...new TextEncoder().encode(t)].map(b => b.toString(2).padStart(8, '0')).join(' '))}</div>`) }); }
+    if ((m = lo.match(/^(?:binary|bin|hex|roman|prime|factors?|factori[sz]e|is)\s+(\d{1,16})(?:\s+prime)?\??$/)) && +m[1] <= Number.MAX_SAFE_INTEGER) { const n = +m[1]; s.push({ kind: 'Number', label: `Facts about ${fmt(n)}`, run: () => numberFacts(n) }); }
+    if ((m = q.match(/^(?:binary|bin)\s+(.+)$/i)) && !/^\d+$/.test(m[1])) { const t = m[1]; s.push({ kind: 'Binary', label: `“${t}” in binary`, run: () => show(`<h3>“${esc(t)}” in binary</h3><div class="moves">${esc([...new TextEncoder().encode(t)].map(b => b.toString(2).padStart(8, '0')).join(' '))}</div>`) }); }
     if ((m = q.match(/^(?:password|pw)\s*(\d+)?$/i))) { const len = Math.min(128, Math.max(6, +m[1] || 20)); s.push({ kind: 'Tool', label: `Password, ${len} characters`, run: () => password(len) }); }
     if (/^\d{1,16}$/.test(q.replace(/,/g, '')) && +q.replace(/,/g, '') <= Number.MAX_SAFE_INTEGER) { const n = +q.replace(/,/g, ''); s.push({ kind: 'Number', label: `Facts about ${fmt(n)}`, run: () => numberFacts(n) }); }
     if (/^[MDCLXVI]+$/.test(q)) { const n = fromRoman(q); if (n) s.push({ kind: 'Number', label: `${q} = ${n}`, run: () => numberFacts(n) }); }
     if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(q) || /^[a-z]+ \d{1,2},? \d{4}$/i.test(q) || /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(q)) { const d = new Date(/^\d{4}-/.test(q) ? q.replace(/-/g, '/') : q); if (!isNaN(d)) s.push({ kind: 'Date', label: d.toDateString(), run: () => showDate(d, q) }); }
     const isDate = s.some(o => o.kind === 'Date');
-    if (!cv && !isDate && /[\d)πφτ]/.test(q) && /[-+*/^%!×÷√(]|\b(?:sqrt|sin|cos|tan|log|ln|abs|exp|fact)\b/i.test(q)) { const v = calc(q.replace(/\s+/g, '')); if (v !== null) s.push({ kind: 'Calculate', label: `${q} = ${fmt(v, 12)}`, run: () => show(`<h3>Calculate</h3><div class="muted">${esc(q)}</div><div class="big">= ${esc(fmt(v, 15))}</div>`) }); }
+    if (!cv && !isDate && /[\d)πφτ]/.test(q) && /[-+*/^%!×÷√(°]|\b(?:sqrt|sin|cos|tan|log|ln|abs|exp|fact|mod)\b/i.test(q)) { const v = calc(q.replace(/\s+/g, '')); if (v !== null) s.push({ kind: 'Calculate', label: `${q} = ${fmt(v, 12)}`, run: () => show(`<h3>Calculate</h3><div class="muted">${esc(q)}</div><div class="big">= ${esc(fmt(v, 15))}</div>`) }); }
     const col = parseColor(q); if (col) s.push({ kind: 'Colour', label: q, run: () => showColor(col) });
     if ((m = q.match(/^(?:define|definition of|meaning of|what does)\s+([a-z' -]+?)(?:\s+mean)?\??$/i))) { const w = m[1].trim(); s.push({ kind: 'Define', label: w, run: () => define(w) }); }
     return s;
