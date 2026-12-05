@@ -313,7 +313,8 @@
     if (!q) return s;
     const cv = convert(q); if (cv) s.push({ kind: 'Convert', label: cv.text, run: () => showConvert(cv) });
     let m;
-    if ((m = lo.match(/^(\d*)d(\d+)\s*([+-]\s*\d+)?$/))) { const n = Math.min(100, +m[1] || 1), sd = +m[2], p = m[3] ? +m[3].replace(/\s/g, '') : 0; if (sd >= 2) s.push({ kind: 'Dice', label: `Roll ${n}d${sd}${m[3] ? m[3].replace(/\s/g, '') : ''}`, run: () => showDice(n, sd, p) }); }
+    if ((m = lo.match(/^(?:roll\s+(?:an?\s+)?)?(\d*)d(\d+)\s*([+-]\s*\d+)?$/))) { const n = Math.min(100, +m[1] || 1), sd = +m[2], p = m[3] ? +m[3].replace(/\s/g, '') : 0; if (sd >= 2) s.push({ kind: 'Dice', label: `Roll ${n}d${sd}${m[3] ? m[3].replace(/\s/g, '') : ''}`, run: () => showDice(n, sd, p) }); }
+    if ((m = lo.match(/^(-?\d+(?:\.\d+)?)\s*%\s*of\s+(-?\d+(?:\.\d+)?)$/))) { const v = +m[1] / 100 * +m[2]; s.push({ kind: 'Calculate', label: `${q} = ${fmt(v, 12)}`, run: () => show(`<h3>Calculate</h3><div class="muted">${esc(q)}</div><div class="big">= ${esc(fmt(v, 15))}</div>`) }); }
     if ((m = lo.match(/^random\s+(-?\d+)\s*(?:to|-|–|\.\.)\s*(-?\d+)$/))) { const a = Math.min(+m[1], +m[2]), b = Math.max(+m[1], +m[2]); s.push({ kind: 'Random', label: `A number from ${a} to ${b}`, run: () => show(`<h3>Random ${a}–${b}</h3><div class="big">${a + rand(b - a + 1)}</div>`) }); }
     if ((m = q.match(/^morse\s+(.+)$/i)) || /^[.\-]+(\s+[.\-/]+)+$/.test(q)) { const r = morse(m ? m[1] : q); s.push({ kind: 'Morse', label: r.dir, run: () => show(`<h3>${esc(r.dir)}</h3><div class="big mono-sel">${esc(r.out)}</div>`) }); }
     if ((m = lo.match(/^(?:binary|bin|hex|roman|prime|factors?|factori[sz]e|is)\s+(\d{1,16})(?:\s+prime)?\??$/)) && +m[1] <= Number.MAX_SAFE_INTEGER) { const n = +m[1]; s.push({ kind: 'Number', label: `Facts about ${fmt(n)}`, run: () => numberFacts(n) }); }
